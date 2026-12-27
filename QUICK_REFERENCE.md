@@ -124,8 +124,8 @@ LHCEventAnalysis/
 
 | File | Typical Size |
 |------|--------------|
-| `simulated_events.root` (50k) | ~10 MB |
-| `analysis_output.root` | ~500 KB |
+| `simulated_events.root` (50k) | 4.2 MB |
+| `analysis_output.root` | 14 KB |
 | All source code | ~50 KB |
 
 ## Common Error Messages
@@ -136,15 +136,17 @@ LHCEventAnalysis/
 | "CMakeCache.txt exists" | Delete `build/` and recreate |
 | "Permission denied" | Run `chmod +x bin/*` |
 
-## Performance Targets
+## Measured Performance
 
-| Metric | Expected Value |
-|--------|----------------|
-| Events/sec (1 thread) | ~15,000 - 20,000 |
-| Events/sec (4 threads) | ~50,000 - 65,000 |
-| Speedup (4 threads) | 3.0x - 3.5x |
-| Z→μμ efficiency | ~25-30% |
-| tt̄ efficiency | ~15-20% |
+One million events on an AMD Ryzen 5 9600X; the README gives the method.
+
+| Metric | Value |
+|--------|-------|
+| Events/sec (1 thread) | 810,000 |
+| Events/sec (4 threads) | 1,730,000 |
+| Speedup (4 threads) | 2.1x |
+| Events passing the Z selection (default 50k) | 18.9% |
+| Events passing the tt̄ selection (default 50k) | 20.0% |
 
 ## Physics Constants
 

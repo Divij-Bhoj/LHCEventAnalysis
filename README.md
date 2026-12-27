@@ -15,7 +15,7 @@ This project implements an **event analysis pipeline** inspired by workflows at 
 
 - **Software Architecture**: Modular C++17 design with clear separation of concerns
 - **Physics Analysis**: Z → μ⁺μ⁻ and tt̄ → lepton+jets reconstruction
-- **Performance Engineering**: OpenMP parallelization achieving 10x+ speedup
+- **Performance Engineering**: OpenMP parallelization, 2.3x faster on 8 threads than on one (see [Performance Metrics](#performance-metrics))
 - **Data Management**: ROOT I/O with TTree-based storage
 - **Scientific Computing**: Statistical analysis with histogram fitting
 
@@ -209,15 +209,16 @@ Processing events...
 
 === Z Analysis Summary ===
 Events processed: 50000
-Events passed:    14523
-Efficiency:       29.0%
+Events passed:    9441
+Efficiency:       18.882%
 
 === Top Analysis Summary ===
 Events processed: 50000
-Events passed:    8347
-Efficiency:       16.7%
-
-Processing rate: 18234 events/sec
+Events passed:    10011
+Efficiency:       20.022%
+...
+Analysis complete!
+Processing rate: 804544.065 events/sec
 ```
 
 ### Step 3: Performance Benchmarking
@@ -230,27 +231,35 @@ Processing rate: 18234 events/sec
 ./BenchmarkPerformance data/events_100k.root
 ```
 
-**Example output:**
+**Example output** (one million events):
 ```
 === Performance Benchmark ===
+Input file: data/events_1m.root
+Events to process: 1000000
 
 --- Single-Threaded Baseline ---
-Time:       2.742 s
-Rate:       18234 events/s
+Time:       1.22623 s
+Rate:       815507 events/s
 
 --- Multi-Threaded (OpenMP) ---
 
 Threads: 2
-Time:       1.456 s
-Rate:       34341 events/s
-Speedup:    1.88x
-Efficiency: 94.2%
+Time:       0.813368 s
+Rate:       1.22946e+06 events/s
+Speedup:    1.5076x
+Efficiency: 75.3798%
 
 Threads: 4
-Time:       0.823 s
-Rate:       60754 events/s
-Speedup:    3.33x
-Efficiency: 83.3%
+Time:       0.580781 s
+Rate:       1.72182e+06 events/s
+Speedup:    2.11135x
+Efficiency: 52.7837%
+
+Threads: 8
+Time:       0.546943 s
+Rate:       1.82834e+06 events/s
+Speedup:    2.24197x
+Efficiency: 28.0247%
 ```
 
 ### Step 4: Inspect Results
@@ -298,10 +307,19 @@ The reconstruction chooses the jets whose masses are closest to 80.4 and 173 GeV
 
 | Configuration | Events/sec | Speedup |
 |---------------|-----------|---------|
-| 1 thread      | ~18,000   | 1.0x    |
-| 2 threads     | ~34,000   | 1.9x    |
-| 4 threads     | ~61,000   | 3.3x    |
-| 8 threads     | ~98,000   | 5.4x    |
+| 1 thread      | 810,000   | 1.0x    |
+| 2 threads     | 1,230,000 | 1.5x    |
+| 4 threads     | 1,730,000 | 2.1x    |
+| 8 threads     | 1,830,000 | 2.3x    |
+
+Each figure is the median of seven runs, after one warm-up run so the file was already in memory:
+
+```bash
+./GenerateEvents 1000000 data/events_1m.root
+./BenchmarkPerformance data/events_1m.root
+```
+
+Hardware and software: AMD Ryzen 5 9600X (6 cores, 12 threads), Linux 7.3, ROOT 6.38.00 and GCC 15.2 in the `rootproject/root` container, Release build. Going from 4 to 8 threads gains little.
 
 ---
 
@@ -366,26 +384,17 @@ The reconstruction chooses the jets whose masses are closest to 80.4 and 173 GeV
    - Selective branch activation
    - Compressed ROOT files
 
-### Profiling Approach
-
-```bash
-# Build with profiling
-cmake -DCMAKE_CXX_FLAGS="-pg" ..
-make
-
-# Run and generate profile
-./RunAnalysis
-gprof ./RunAnalysis gmon.out > profile.txt
-
-# Hotspots typically:
-# - Event::getMuons() - 22%
-# - Particle::operator+ - 15%
-# - TTree::GetEntry() - 18%
-```
-
 ---
 
 ## Testing & Validation
+
+### Automated Tests
+
+```bash
+cd build && ctest --output-on-failure
+```
+
+These check that 1, 2, 4 and 8 threads fill the same histograms as a single-threaded run, that the Z and top masses peak where they are generated, and that each summary is printed once.
 
 ### Physics Validation
 
