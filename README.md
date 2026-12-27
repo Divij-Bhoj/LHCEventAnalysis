@@ -1,4 +1,4 @@
-# High-Performance LHC Event Analysis Pipeline
+# LHC Event Analysis Pipeline
 
 ![Build Status](https://github.com/Divij-Bhoj/LHCEventAnalysis/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/github/license/Divij-Bhoj/LHCEventAnalysis)
@@ -15,19 +15,19 @@ This project implements an **event analysis pipeline** inspired by workflows at 
 
 - **Software Architecture**: Modular C++17 design with clear separation of concerns
 - **Physics Analysis**: Z → μ⁺μ⁻ and tt̄ → lepton+jets reconstruction
-- **Performance Engineering**: OpenMP parallelization achieving 10x+ speedup
+- **Performance Engineering**: OpenMP parallelization, 2.3x faster on 8 threads than on one (see [Performance Metrics](#performance-metrics))
 - **Data Management**: ROOT I/O with TTree-based storage
 - **Scientific Computing**: Statistical analysis with histogram fitting
 
 ### Why This Project?
 
-CERN Technical Students work on **real-world software challenges** in high-energy physics computing. This project showcases:
+CERN Technical Students work on software for high-energy physics. This project uses:
 
-✅ **C++ expertise** (modern features, RAII, templates)  
-✅ **ROOT framework proficiency** (TTrees, histograms, I/O)  
-✅ **Physics knowledge** (kinematics, particle reconstruction)  
-✅ **Performance optimization** (profiling, parallelization)  
-✅ **Professional workflows** (CMake, version control, documentation)
+✅ **C++17** (modern features, RAII, templates)  
+✅ **ROOT** (TTrees, histograms, I/O)  
+✅ **Physics** (kinematics, particle reconstruction)  
+✅ **Parallel processing** (OpenMP)  
+✅ **Project tooling** (CMake, version control, documentation)
 
 ---
 > **See also:** [LHC-data-pipeline](https://github.com/Divij-Bhoj/LHC-data-pipeline) — my data pipeline (Python/C++/Kafka) that complements this project.
@@ -81,7 +81,7 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 └────────────────┬────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────┐
-│      ROOT Framework & FastJet               │
+│      ROOT Framework                         │
 └─────────────────────────────────────────────┘
 ```
 
@@ -90,7 +90,6 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 - **Separation of Concerns**: Physics logic separated from I/O and utilities
 - **Resource Management**: RAII for ROOT objects, smart pointers
 - **Modularity**: Each analysis is an independent module
-- **Performance by Design**: Batch I/O, cache-friendly data structures
 
 ---
 
@@ -102,7 +101,6 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 - **Compiler**: GCC 9+ or Clang 10+ (C++17 support)
 - **CMake**: 3.12+
 - **ROOT**: 6.26+
-- **FastJet**: 3.4+
 - **Optional**: OpenMP for parallelization
 
 ### Installation (WSL/Ubuntu)
@@ -138,25 +136,7 @@ source ~/root/bin/thisroot.sh
 root -b -q
 ```
 
-#### 3. Install FastJet
-
-```bash
-cd ~
-wget http://fastjet.fr/repo/fastjet-3.4.1.tar.gz
-tar -xzf fastjet-3.4.1.tar.gz
-cd fastjet-3.4.1
-
-./configure --prefix=$HOME/fastjet-install
-make -j4
-make install
-
-# Add to ~/.bashrc
-echo "export FASTJET_DIR=~/fastjet-install" >> ~/.bashrc
-echo 'export LD_LIBRARY_PATH=$FASTJET_DIR/lib:$LD_LIBRARY_PATH' >> ~/.bashrc
-source ~/.bashrc
-```
-
-#### 4. Build the Project
+#### 3. Build the Project
 
 ```bash
 # Clone repository
@@ -228,15 +208,16 @@ Processing events...
 
 === Z Analysis Summary ===
 Events processed: 50000
-Events passed:    14523
-Efficiency:       29.0%
+Events passed:    9441
+Efficiency:       18.882%
 
 === Top Analysis Summary ===
 Events processed: 50000
-Events passed:    8347
-Efficiency:       16.7%
-
-Processing rate: 18234 events/sec
+Events passed:    10011
+Efficiency:       20.022%
+...
+Analysis complete!
+Processing rate: 804544.065 events/sec
 ```
 
 ### Step 3: Performance Benchmarking
@@ -249,27 +230,35 @@ Processing rate: 18234 events/sec
 ./BenchmarkPerformance data/events_100k.root
 ```
 
-**Example output:**
+**Example output** (one million events):
 ```
 === Performance Benchmark ===
+Input file: data/events_1m.root
+Events to process: 1000000
 
 --- Single-Threaded Baseline ---
-Time:       2.742 s
-Rate:       18234 events/s
+Time:       1.22623 s
+Rate:       815507 events/s
 
 --- Multi-Threaded (OpenMP) ---
 
 Threads: 2
-Time:       1.456 s
-Rate:       34341 events/s
-Speedup:    1.88x
-Efficiency: 94.2%
+Time:       0.813368 s
+Rate:       1.22946e+06 events/s
+Speedup:    1.5076x
+Efficiency: 75.3798%
 
 Threads: 4
-Time:       0.823 s
-Rate:       60754 events/s
-Speedup:    3.33x
-Efficiency: 83.3%
+Time:       0.580781 s
+Rate:       1.72182e+06 events/s
+Speedup:    2.11135x
+Efficiency: 52.7837%
+
+Threads: 8
+Time:       0.546943 s
+Rate:       1.82834e+06 events/s
+Speedup:    2.24197x
+Efficiency: 28.0247%
 ```
 
 ### Step 4: Inspect Results
@@ -296,24 +285,40 @@ root [3] h->Fit("gaus", "", "", 85, 97)
 
 ### Z Boson Mass Reconstruction
 
-- **Peak position**: ~91 GeV (Z boson mass)
-- **Width**: ~3 GeV (detector resolution + natural width)
-- **Shape**: Gaussian with small Breit-Wigner tail
+The generator draws the Z mass from a Breit-Wigner (91.2 GeV, width 2.5 GeV), decays it to two muons and smears each muon's pₜ by 2%, a simple stand-in for detector resolution. For the default 50,000 events (seed 42), a Gaussian fit from 85 to 97 GeV gives:
+
+- **Mean**: 91.21 ± 0.03 GeV
+- **Width**: 2.45 GeV
+- **Highest bin**: 90 to 92 GeV
 
 ### Top Quark Mass Reconstruction
 
-- **Peak position**: ~173 GeV (top quark mass)
-- **Width**: ~25 GeV (combinatorial background + resolution)
-- **Background**: Smooth continuum from wrong jet combinations
+The generator decays both tops (173.0 GeV) through W bosons (80.4 GeV) and smears each jet's pₜ by 10%. On the same events, a Gaussian fit from 150 to 200 GeV gives:
+
+- **Mean**: 174.2 ± 0.2 GeV
+- **Width**: 11.8 GeV
+- **Highest bin**: 170 to 175 GeV
+- **Background**: a tail of wrong jet combinations, mostly above the peak
+
+The reconstruction chooses the jets whose masses are closest to 80.4 and 173 GeV, which pulls the result towards those values. The W mass peaks near 80 GeV even for jets with random directions, so that peak proves nothing. For the same random jets the top fit gave 187 GeV with a width of 41 GeV, so the top peak does come from the simulated decay.
 
 ### Performance Metrics
 
 | Configuration | Events/sec | Speedup |
 |---------------|-----------|---------|
-| 1 thread      | ~18,000   | 1.0x    |
-| 2 threads     | ~34,000   | 1.9x    |
-| 4 threads     | ~61,000   | 3.3x    |
-| 8 threads     | ~98,000   | 5.4x    |
+| 1 thread      | 810,000   | 1.0x    |
+| 2 threads     | 1,230,000 | 1.5x    |
+| 4 threads     | 1,730,000 | 2.1x    |
+| 8 threads     | 1,830,000 | 2.3x    |
+
+Each figure is the median of seven runs, after one warm-up run so the file was already in memory:
+
+```bash
+./GenerateEvents 1000000 data/events_1m.root
+./BenchmarkPerformance data/events_1m.root
+```
+
+Hardware and software: AMD Ryzen 5 9600X (6 cores, 12 threads), Linux 7.3, ROOT 6.38.00 and GCC 15.2 in the `rootproject/root` container, Release build. Going from 4 to 8 threads gains little.
 
 ---
 
@@ -378,26 +383,17 @@ root [3] h->Fit("gaus", "", "", 85, 97)
    - Selective branch activation
    - Compressed ROOT files
 
-### Profiling Approach
-
-```bash
-# Build with profiling
-cmake -DCMAKE_CXX_FLAGS="-pg" ..
-make
-
-# Run and generate profile
-./RunAnalysis
-gprof ./RunAnalysis gmon.out > profile.txt
-
-# Hotspots typically:
-# - Event::getMuons() - 22%
-# - Particle::operator+ - 15%
-# - TTree::GetEntry() - 18%
-```
-
 ---
 
 ## Testing & Validation
+
+### Automated Tests
+
+```bash
+cd build && ctest --output-on-failure
+```
+
+These check that 1, 2, 4 and 8 threads fill the same histograms as a single-threaded run, that the Z and top masses peak where they are generated, and that each summary is printed once.
 
 ### Physics Validation
 
@@ -406,12 +402,12 @@ gprof ./RunAnalysis gmon.out > profile.txt
 root -l results/analysis_output.root
 root [0] TH1F* h = (TH1F*)gDirectory->Get("z_mass")
 root [1] h->Fit("gaus", "", "", 85, 97)
-# Check: mean = 91.2 ± 0.3 GeV
+# Check: mean close to 91.2 GeV
 
 # Top mass distribution
 root [2] TH1F* t = (TH1F*)gDirectory->Get("top_hadronic_mass")
 root [3] t->Draw()
-# Visual check: peak ~173 GeV, combinatorial background
+# Visual check: peak in the 170 to 175 GeV bin, tail above it
 ```
 
 ### Code Quality Checks
@@ -486,7 +482,7 @@ To adapt for real LHC data (e.g., CERN Open Data):
 
 - **Author**: Divij Bhoj
 - **Purpose**: CERN Technical Studentship Application Portfolio
-- **Technologies**: C++17, ROOT 6.30, CMake, OpenMP, FastJet
+- **Technologies**: C++17, ROOT 6.30, CMake, OpenMP
 - **Educational Disclaimer**: This project uses simulated data for educational purposes. It is not affiliated with official LHC experiments.
 
 ---
@@ -509,7 +505,7 @@ MIT License [license]
 
 Educational use encouraged. If used in academic work, please cite:
 ```
-DIVIJ NANJIBHAI BHOJ (2026). High-Performance LHC Event Analysis Pipeline.
+DIVIJ NANJIBHAI BHOJ (2026). LHC Event Analysis Pipeline.
 GitHub: https://github.com/Divij-Bhoj/LHCEventAnalysis
 ```
 

@@ -32,6 +32,12 @@ public:
     TH1F* get1D(const std::string& name);
     TH2F* get2D(const std::string& name);
 
+    const std::map<std::string, std::unique_ptr<TH1F>>& all1D() const { return histograms1D_; }
+    const std::map<std::string, std::unique_ptr<TH2F>>& all2D() const { return histograms2D_; }
+
+    // Add every histogram of other to this manager, creating those it lacks
+    void add(const HistogramManager& other);
+
     // File I/O
     void writeToFile(const std::string& filename);
     void writeToFile(TFile* file);

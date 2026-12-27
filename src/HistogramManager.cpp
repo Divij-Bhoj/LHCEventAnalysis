@@ -57,6 +57,25 @@ TH2F* HistogramManager::get2D(const std::string& name) {
     return nullptr;
 }
 
+template <typename H>
+static void addAll(std::map<std::string, std::unique_ptr<H>>& to,
+                   const std::map<std::string, std::unique_ptr<H>>& from) {
+    for (const auto& [name, hist] : from) {
+        auto& target = to[name];
+        if (target) {
+            target->Add(hist.get());
+        } else {
+            target.reset(static_cast<H*>(hist->Clone()));
+            target->SetDirectory(nullptr);
+        }
+    }
+}
+
+void HistogramManager::add(const HistogramManager& other) {
+    addAll(histograms1D_, other.histograms1D_);
+    addAll(histograms2D_, other.histograms2D_);
+}
+
 void HistogramManager::writeToFile(const std::string& filename) {
     TFile file(filename.c_str(), "RECREATE");
     writeToFile(&file);

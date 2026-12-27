@@ -1,15 +1,27 @@
 #include <TFile.h>
+#include <TLorentzVector.h>
 #include <TTree.h>
 #include <TRandom3.h>
 #include <iostream>
 #include <cmath>
+#include <utility>
 
 /**
  * @brief Generates simulated LHC collision events
  * 
- * Creates realistic-looking events for Z→μμ and tt̄→lepton+jets processes.
- * Uses simplified physics models for educational purposes.
+ * Creates Z→μμ, tt̄→lepton+jets and multijet events with simplified physics.
  */
+
+// Masses and widths in GeV
+static constexpr double Z_MASS = 91.2, Z_WIDTH = 2.5;
+static constexpr double W_MASS = 80.4, W_WIDTH = 2.1;
+static constexpr double TOP_MASS = 173.0, TOP_WIDTH = 1.4;
+static constexpr double MUON_MASS = 0.105, ELECTRON_MASS = 0.000511;
+static constexpr double JET_MASS = 5.0; // Same for every jet
+
+// Fraction by which measured pT is smeared. Simple choices, not a detector's real figures.
+static constexpr double LEPTON_RESOLUTION = 0.02;
+static constexpr double JET_RESOLUTION = 0.10;
 
 // Event structure matching EventReader
 struct EventData {
@@ -40,6 +52,13 @@ private:
     void addJet(EventData& data, double pt, double eta, double phi, bool isBJet = false);
     void addElectron(EventData& data, double pt, double eta, double phi, int charge);
     
+    // Breit-Wigner mass, restricted to [low, high]
+    double sampleMass(double mass, double width, double low, double high);
+    TLorentzVector sampleParent(double mass, double pt, double rapidity, double phi);
+    // Two-body decay in a random direction in the parent's rest frame, boosted to the lab
+    std::pair<TLorentzVector, TLorentzVector> decay(const TLorentzVector& parent, double m1, double m2);
+    double smear(double pt, double resolution);
+
     double sampleZPt();
     double sampleTopPt();
 };
@@ -49,7 +68,7 @@ void EventGenerator::addMuon(EventData& data, double pt, double eta, double phi,
     data.particle_pt[idx] = pt;
     data.particle_eta[idx] = eta;
     data.particle_phi[idx] = phi;
-    data.particle_mass[idx] = 0.105; // Muon mass in GeV
+    data.particle_mass[idx] = MUON_MASS;
     data.particle_type[idx] = 0; // MUON
     data.particle_charge[idx] = charge;
     data.particle_isBTagged[idx] = false;
@@ -60,7 +79,7 @@ void EventGenerator::addElectron(EventData& data, double pt, double eta, double 
     data.particle_pt[idx] = pt;
     data.particle_eta[idx] = eta;
     data.particle_phi[idx] = phi;
-    data.particle_mass[idx] = 0.000511; // Electron mass in GeV
+    data.particle_mass[idx] = ELECTRON_MASS;
     data.particle_type[idx] = 1; // ELECTRON
     data.particle_charge[idx] = charge;
     data.particle_isBTagged[idx] = false;
@@ -71,42 +90,71 @@ void EventGenerator::addJet(EventData& data, double pt, double eta, double phi, 
     data.particle_pt[idx] = pt;
     data.particle_eta[idx] = eta;
     data.particle_phi[idx] = phi;
-    data.particle_mass[idx] = 5.0; // Approximate jet mass
+    data.particle_mass[idx] = JET_MASS;
     data.particle_type[idx] = isBJet ? 3 : 2; // BJET : JET
     data.particle_charge[idx] = 0;
     data.particle_isBTagged[idx] = isBJet;
 }
 
+double EventGenerator::sampleMass(double mass, double width, double low, double high) {
+    double m;
+    do {
+        m = rng_.BreitWigner(mass, width);
+    } while (m < low || m > high);
+    return m;
+}
+
+TLorentzVector EventGenerator::sampleParent(double mass, double pt, double rapidity, double phi) {
+    double mt = std::sqrt(mass * mass + pt * pt);
+    return {pt * std::cos(phi), pt * std::sin(phi), mt * std::sinh(rapidity), mt * std::cosh(rapidity)};
+}
+
+std::pair<TLorentzVector, TLorentzVector> EventGenerator::decay(const TLorentzVector& parent,
+                                                                double m1, double m2) {
+    double M = parent.M();
+    double e1 = (M * M + m1 * m1 - m2 * m2) / (2 * M);
+    double p = std::sqrt(e1 * e1 - m1 * m1);
+    double x, y, z;
+    rng_.Sphere(x, y, z, p);
+
+    TLorentzVector d1(x, y, z, e1), d2(-x, -y, -z, M - e1);
+    d1.Boost(parent.BoostVector());
+    d2.Boost(parent.BoostVector());
+    return {d1, d2};
+}
+
+double EventGenerator::smear(double pt, double resolution) {
+    return pt * rng_.Gaus(1, resolution);
+}
+
 double EventGenerator::sampleZPt() {
-    // Simplified Z pT spectrum (peaked at low pT, falling exponentially)
-    return rng_.Exp(50.0) + rng_.Gaus(30, 20);
+    // Simplified Z pT spectrum, always positive
+    double pt;
+    do {
+        pt = rng_.Exp(50.0) + rng_.Gaus(30, 20);
+    } while (pt <= 0);
+    return pt;
 }
 
 double EventGenerator::sampleTopPt() {
     // Top quarks have harder pT spectrum
-    return rng_.Exp(100.0) + rng_.Gaus(80, 40);
+    double pt;
+    do {
+        pt = rng_.Exp(100.0) + rng_.Gaus(80, 40);
+    } while (pt <= 0);
+    return pt;
 }
 
 void EventGenerator::generateZEvent(EventData& data, ULong64_t eventNum) {
     data.eventNumber = eventNum;
     data.nParticles = 0;
     
-    // Generate Z boson kinematics
-    double zPt = sampleZPt();
-    double zEta = rng_.Gaus(0, 1.5);
-    double zPhi = rng_.Uniform(-M_PI, M_PI);
-    // Note: Using simplified Z decay model (not using exact Z mass)
-    
-    // Decay Z → μ⁺μ⁻ (simplified - assume back-to-back in Z rest frame)
-    double mu1Pt = zPt/2.0 + rng_.Gaus(0, 10);
-    double mu2Pt = zPt/2.0 + rng_.Gaus(0, 10);
-    double mu1Eta = zEta + rng_.Gaus(0, 0.5);
-    double mu2Eta = zEta + rng_.Gaus(0, 0.5);
-    double mu1Phi = zPhi + rng_.Gaus(0, 0.5);
-    double mu2Phi = zPhi + M_PI + rng_.Gaus(0, 0.5);
-    
-    addMuon(data, mu1Pt, mu1Eta, mu1Phi, 1);
-    addMuon(data, mu2Pt, mu2Eta, mu2Phi, -1);
+    TLorentzVector z = sampleParent(sampleMass(Z_MASS, Z_WIDTH, 60, 120), sampleZPt(),
+                                    rng_.Gaus(0, 1.5), rng_.Uniform(-M_PI, M_PI));
+    auto [mu1, mu2] = decay(z, MUON_MASS, MUON_MASS);
+
+    addMuon(data, smear(mu1.Pt(), LEPTON_RESOLUTION), mu1.Eta(), mu1.Phi(), 1);
+    addMuon(data, smear(mu2.Pt(), LEPTON_RESOLUTION), mu2.Eta(), mu2.Phi(), -1);
     
     // Add some soft jets (underlying event)
     int nJets = rng_.Poisson(2);
@@ -122,48 +170,34 @@ void EventGenerator::generateTopEvent(EventData& data, ULong64_t eventNum) {
     data.eventNumber = eventNum;
     data.nParticles = 0;
     
-    // Semi-leptonic ttbar: one top → bW→bℓν, other top → bW→bjj
-    
-    // Leptonic branch
-    double leptonPt = rng_.Gaus(60, 25);
-    if (leptonPt < 20) leptonPt = 20 + rng_.Uniform(0, 20);
-    double leptonEta = rng_.Uniform(-2.5, 2.5);
-    double leptonPhi = rng_.Uniform(-M_PI, M_PI);
-    
-    // 50/50 muon or electron
-    if (rng_.Uniform() < 0.5) {
-        addMuon(data, leptonPt, leptonEta, leptonPhi, rng_.Uniform() < 0.5 ? 1 : -1);
+    // Semi-leptonic ttbar: one top → bW→bℓν, other top → bW→bjj.
+    // The two tops recoil against each other in the transverse plane.
+    double topPt = sampleTopPt();
+    double topPhi = rng_.Uniform(-M_PI, M_PI);
+    TLorentzVector lepTop = sampleParent(sampleMass(TOP_MASS, TOP_WIDTH, 150, 196), topPt,
+                                         rng_.Gaus(0, 1), topPhi);
+    TLorentzVector hadTop = sampleParent(sampleMass(TOP_MASS, TOP_WIDTH, 150, 196), topPt,
+                                         rng_.Gaus(0, 1), topPhi + M_PI);
+
+    // Leptonic branch, 50/50 muon or electron. The neutrino is not stored: it is the missing ET.
+    bool isMuon = rng_.Uniform() < 0.5;
+    int charge = rng_.Uniform() < 0.5 ? 1 : -1;
+    auto [bLep, wLep] = decay(lepTop, JET_MASS, sampleMass(W_MASS, W_WIDTH, 60, 100));
+    auto [lepton, neutrino] = decay(wLep, isMuon ? MUON_MASS : ELECTRON_MASS, 0);
+    double leptonPt = smear(lepton.Pt(), LEPTON_RESOLUTION);
+    if (isMuon) {
+        addMuon(data, leptonPt, lepton.Eta(), lepton.Phi(), charge);
     } else {
-        addElectron(data, leptonPt, leptonEta, leptonPhi, rng_.Uniform() < 0.5 ? 1 : -1);
+        addElectron(data, leptonPt, lepton.Eta(), lepton.Phi(), charge);
     }
-    
-    // Leptonic b-jet
-    double bLepPt = rng_.Gaus(80, 30);
-    if (bLepPt < 30) bLepPt = 30 + rng_.Uniform(0, 30);
-    double bLepEta = rng_.Uniform(-2.5, 2.5);
-    double bLepPhi = rng_.Uniform(-M_PI, M_PI);
-    addJet(data, bLepPt, bLepEta, bLepPhi, true);
-    
-    // Hadronic W → jj
-    double w1Pt = rng_.Gaus(70, 25);
-    double w2Pt = rng_.Gaus(60, 25);
-    if (w1Pt < 30) w1Pt = 30 + rng_.Uniform(0, 20);
-    if (w2Pt < 30) w2Pt = 30 + rng_.Uniform(0, 20);
-    
-    double w1Eta = rng_.Uniform(-2.5, 2.5);
-    double w2Eta = rng_.Uniform(-2.5, 2.5);
-    double w1Phi = rng_.Uniform(-M_PI, M_PI);
-    double w2Phi = rng_.Uniform(-M_PI, M_PI);
-    
-    addJet(data, w1Pt, w1Eta, w1Phi, false);
-    addJet(data, w2Pt, w2Eta, w2Phi, false);
-    
-    // Hadronic b-jet
-    double bHadPt = rng_.Gaus(90, 35);
-    if (bHadPt < 30) bHadPt = 30 + rng_.Uniform(0, 30);
-    double bHadEta = rng_.Uniform(-2.5, 2.5);
-    double bHadPhi = rng_.Uniform(-M_PI, M_PI);
-    addJet(data, bHadPt, bHadEta, bHadPhi, true);
+    addJet(data, smear(bLep.Pt(), JET_RESOLUTION), bLep.Eta(), bLep.Phi(), true);
+
+    // Hadronic branch
+    auto [bHad, wHad] = decay(hadTop, JET_MASS, sampleMass(W_MASS, W_WIDTH, 60, 100));
+    auto [q1, q2] = decay(wHad, JET_MASS, JET_MASS);
+    addJet(data, smear(q1.Pt(), JET_RESOLUTION), q1.Eta(), q1.Phi(), false);
+    addJet(data, smear(q2.Pt(), JET_RESOLUTION), q2.Eta(), q2.Phi(), false);
+    addJet(data, smear(bHad.Pt(), JET_RESOLUTION), bHad.Eta(), bHad.Phi(), true);
     
     // Additional jets (ISR/FSR)
     int nExtraJets = rng_.Poisson(1.5);
