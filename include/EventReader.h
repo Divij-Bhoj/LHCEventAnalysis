@@ -11,7 +11,7 @@
  * @brief Reads events from ROOT files
  * 
  * Handles ROOT I/O for event data stored in TTree format.
- * Supports batch reading for performance-critical applications.
+ * Reads every branch, one event at a time.
  */
 class EventReader {
 public:

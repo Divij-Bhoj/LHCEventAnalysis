@@ -46,7 +46,7 @@ The Z boson is a fundamental particle mediating the weak force. Measuring its pr
 **Selection criteria:**
 - Two opposite-sign muons
 - pₜ(μ) > 20 GeV, |η(μ)| < 2.4
-- 60 < m(μμ) < 120 GeV
+- 50 < m(μμ) < 130 GeV
 
 ### Top Quark Analysis (tt̄ → ℓ+jets)
 
@@ -151,8 +151,7 @@ cmake ..
 make -j4
 
 # Verify build
-ls bin/
-# Should see: GenerateEvents, RunAnalysis, BenchmarkPerformance
+ls GenerateEvents RunAnalysis BenchmarkPerformance
 ```
 
 ---
@@ -339,7 +338,7 @@ Hardware and software: AMD Ryzen 5 9600X (6 cores, 12 threads), Linux 7.3, ROOT 
 
 #### `EventReader`
 - ROOT TTree I/O wrapper
-- Efficient batch reading
+- Reads one event at a time, all branches
 - Type-safe branch access
 
 #### `ZAnalysis` / `TopAnalysis`
@@ -367,7 +366,6 @@ Hardware and software: AMD Ryzen 5 9600X (6 cores, 12 threads), Linux 7.3, ROOT 
 1. **Memory Efficiency**
    - Stack allocation for small objects
    - Smart pointers for ROOT objects
-   - Minimal dynamic allocation in hot loops
 
 2. **Data Locality**
    - Contiguous particle storage
@@ -379,8 +377,6 @@ Hardware and software: AMD Ryzen 5 9600X (6 cores, 12 threads), Linux 7.3, ROOT 
    - Lock-free analysis logic
 
 4. **I/O Optimization**
-   - Batch TTree reading
-   - Selective branch activation
    - Compressed ROOT files
 
 ---
