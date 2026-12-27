@@ -5,8 +5,6 @@
 ### Environment Setup (Run Once Per Terminal Session)
 ```bash
 source ~/cern-workspace/root/bin/thisroot.sh
-export FASTJET_DIR=~/cern-workspace/fastjet-install
-export LD_LIBRARY_PATH=$FASTJET_DIR/lib:$LD_LIBRARY_PATH
 ```
 
 ### Build Project
@@ -135,7 +133,6 @@ LHCEventAnalysis/
 | Error | Solution |
 |-------|----------|
 | "ROOT not found" | Run `source ~/cern-workspace/root/bin/thisroot.sh` |
-| "libfastjet.so: cannot open" | Check `$FASTJET_DIR` and `$LD_LIBRARY_PATH` |
 | "CMakeCache.txt exists" | Delete `build/` and recreate |
 | "Permission denied" | Run `chmod +x bin/*` |
 
@@ -206,6 +203,4 @@ alias cern='cd ~/cern-workspace/LHCEventAnalysis'
 
 # Auto-setup ROOT environment
 source ~/cern-workspace/root/bin/thisroot.sh
-export FASTJET_DIR=~/cern-workspace/fastjet-install
-export LD_LIBRARY_PATH=$FASTJET_DIR/lib:$LD_LIBRARY_PATH
 ```

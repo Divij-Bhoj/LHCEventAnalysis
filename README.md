@@ -81,7 +81,7 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 └────────────────┬────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────┐
-│      ROOT Framework & FastJet               │
+│      ROOT Framework                         │
 └─────────────────────────────────────────────┘
 ```
 
@@ -102,7 +102,6 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 - **Compiler**: GCC 9+ or Clang 10+ (C++17 support)
 - **CMake**: 3.12+
 - **ROOT**: 6.26+
-- **FastJet**: 3.4+
 - **Optional**: OpenMP for parallelization
 
 ### Installation (WSL/Ubuntu)
@@ -138,25 +137,7 @@ source ~/root/bin/thisroot.sh
 root -b -q
 ```
 
-#### 3. Install FastJet
-
-```bash
-cd ~
-wget http://fastjet.fr/repo/fastjet-3.4.1.tar.gz
-tar -xzf fastjet-3.4.1.tar.gz
-cd fastjet-3.4.1
-
-./configure --prefix=$HOME/fastjet-install
-make -j4
-make install
-
-# Add to ~/.bashrc
-echo "export FASTJET_DIR=~/fastjet-install" >> ~/.bashrc
-echo 'export LD_LIBRARY_PATH=$FASTJET_DIR/lib:$LD_LIBRARY_PATH' >> ~/.bashrc
-source ~/.bashrc
-```
-
-#### 4. Build the Project
+#### 3. Build the Project
 
 ```bash
 # Clone repository
@@ -486,7 +467,7 @@ To adapt for real LHC data (e.g., CERN Open Data):
 
 - **Author**: Divij Bhoj
 - **Purpose**: CERN Technical Studentship Application Portfolio
-- **Technologies**: C++17, ROOT 6.30, CMake, OpenMP, FastJet
+- **Technologies**: C++17, ROOT 6.30, CMake, OpenMP
 - **Educational Disclaimer**: This project uses simulated data for educational purposes. It is not affiliated with official LHC experiments.
 
 ---

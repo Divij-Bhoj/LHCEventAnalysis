@@ -16,18 +16,8 @@ jobs:
     - name: Install dependencies
       run: |
         apt-get update
-        apt-get install -y cmake build-essential wget
+        apt-get install -y cmake build-essential
         
-    - name: Install FastJet (Minimal)
-      run: |
-        # Download and install FastJet 3.4
-        wget http://fastjet.fr/repo/fastjet-3.4.1.tar.gz
-        tar -zxf fastjet-3.4.1.tar.gz
-        cd fastjet-3.4.1
-        ./configure --prefix=/usr/local
-        make -j$(nproc)
-        make install
-
     - name: Build Project
       run: |
         mkdir build && cd build

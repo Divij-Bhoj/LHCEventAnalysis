@@ -22,16 +22,6 @@ endif()
 
 include(${ROOT_USE_FILE})
 
-# Find FastJet
-if(DEFINED ENV{FASTJET_DIR})
-    set(FASTJET_DIR $ENV{FASTJET_DIR})
-else()
-    set(FASTJET_DIR "$ENV{HOME}/cern-workspace/fastjet-install")
-endif()
-
-include_directories(${FASTJET_DIR}/include)
-link_directories(${FASTJET_DIR}/lib)
-
 # Find OpenMP
 find_package(OpenMP)
 if(OpenMP_CXX_FOUND)
@@ -56,7 +46,7 @@ set(LIB_SOURCES
 
 # Create analysis library
 add_library(AnalysisLib SHARED ${LIB_SOURCES})
-target_link_libraries(AnalysisLib ${ROOT_LIBRARIES} fastjet)
+target_link_libraries(AnalysisLib ${ROOT_LIBRARIES})
 
 # Event generator executable
 add_executable(GenerateEvents src/GenerateEvents.cpp)
@@ -64,11 +54,11 @@ target_link_libraries(GenerateEvents AnalysisLib ${ROOT_LIBRARIES})
 
 # Analysis executable
 add_executable(RunAnalysis src/RunAnalysis.cpp)
-target_link_libraries(RunAnalysis AnalysisLib ${ROOT_LIBRARIES} fastjet)
+target_link_libraries(RunAnalysis AnalysisLib ${ROOT_LIBRARIES})
 
 # Benchmark executable
 add_executable(BenchmarkPerformance src/BenchmarkPerformance.cpp)
-target_link_libraries(BenchmarkPerformance AnalysisLib ${ROOT_LIBRARIES} fastjet)
+target_link_libraries(BenchmarkPerformance AnalysisLib ${ROOT_LIBRARIES})
 if(OpenMP_CXX_FOUND)
     target_link_libraries(BenchmarkPerformance OpenMP::OpenMP_CXX)
 endif()
