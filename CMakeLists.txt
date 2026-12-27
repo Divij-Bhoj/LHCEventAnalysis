@@ -10,7 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -Wall -Wextra")
 
 # Find ROOT
-find_package(ROOT REQUIRED COMPONENTS Core RIO Tree Hist)
+find_package(ROOT REQUIRED COMPONENTS Core RIO Tree Hist Physics)
 
 # Handle nlohmann_json dependency (required by ROOT 6.28+)
 find_package(nlohmann_json QUIET)
@@ -71,10 +71,13 @@ endif()
 enable_testing()
 add_executable(test_threads tests/test_threads.cpp)
 target_link_libraries(test_threads AnalysisLib ${ROOT_LIBRARIES})
+add_executable(test_masses tests/test_masses.cpp)
+target_link_libraries(test_masses AnalysisLib ${ROOT_LIBRARIES})
 add_test(NAME generate_events COMMAND GenerateEvents 50000 test_events.root)
 set_tests_properties(generate_events PROPERTIES FIXTURES_SETUP events)
 add_test(NAME threads COMMAND test_threads test_events.root)
-set_tests_properties(threads PROPERTIES FIXTURES_REQUIRED events)
+add_test(NAME masses COMMAND test_masses test_events.root)
+set_tests_properties(threads masses PROPERTIES FIXTURES_REQUIRED events)
 
 # Installation
 install(TARGETS AnalysisLib GenerateEvents RunAnalysis BenchmarkPerformance

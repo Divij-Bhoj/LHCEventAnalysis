@@ -1,15 +1,23 @@
 #include <TFile.h>
+#include <TLorentzVector.h>
 #include <TTree.h>
 #include <TRandom3.h>
 #include <iostream>
 #include <cmath>
+#include <utility>
 
 /**
  * @brief Generates simulated LHC collision events
  * 
- * Creates realistic-looking events for Z→μμ and tt̄→lepton+jets processes.
- * Uses simplified physics models for educational purposes.
+ * Creates Z→μμ, tt̄→lepton+jets and multijet events with simplified physics.
  */
+
+// Masses and widths in GeV
+static constexpr double Z_MASS = 91.2, Z_WIDTH = 2.5;
+static constexpr double MUON_MASS = 0.105;
+
+// Fraction by which measured pT is smeared. A simple choice, not a detector's real figure.
+static constexpr double MUON_RESOLUTION = 0.02;
 
 // Event structure matching EventReader
 struct EventData {
@@ -40,6 +48,13 @@ private:
     void addJet(EventData& data, double pt, double eta, double phi, bool isBJet = false);
     void addElectron(EventData& data, double pt, double eta, double phi, int charge);
     
+    // Breit-Wigner mass, restricted to [low, high]
+    double sampleMass(double mass, double width, double low, double high);
+    TLorentzVector sampleParent(double mass, double pt, double rapidity, double phi);
+    // Two-body decay in a random direction in the parent's rest frame, boosted to the lab
+    std::pair<TLorentzVector, TLorentzVector> decay(const TLorentzVector& parent, double m1, double m2);
+    double smear(double pt, double resolution);
+
     double sampleZPt();
     double sampleTopPt();
 };
@@ -49,7 +64,7 @@ void EventGenerator::addMuon(EventData& data, double pt, double eta, double phi,
     data.particle_pt[idx] = pt;
     data.particle_eta[idx] = eta;
     data.particle_phi[idx] = phi;
-    data.particle_mass[idx] = 0.105; // Muon mass in GeV
+    data.particle_mass[idx] = MUON_MASS;
     data.particle_type[idx] = 0; // MUON
     data.particle_charge[idx] = charge;
     data.particle_isBTagged[idx] = false;
@@ -77,9 +92,44 @@ void EventGenerator::addJet(EventData& data, double pt, double eta, double phi, 
     data.particle_isBTagged[idx] = isBJet;
 }
 
+double EventGenerator::sampleMass(double mass, double width, double low, double high) {
+    double m;
+    do {
+        m = rng_.BreitWigner(mass, width);
+    } while (m < low || m > high);
+    return m;
+}
+
+TLorentzVector EventGenerator::sampleParent(double mass, double pt, double rapidity, double phi) {
+    double mt = std::sqrt(mass * mass + pt * pt);
+    return {pt * std::cos(phi), pt * std::sin(phi), mt * std::sinh(rapidity), mt * std::cosh(rapidity)};
+}
+
+std::pair<TLorentzVector, TLorentzVector> EventGenerator::decay(const TLorentzVector& parent,
+                                                                double m1, double m2) {
+    double M = parent.M();
+    double e1 = (M * M + m1 * m1 - m2 * m2) / (2 * M);
+    double p = std::sqrt(e1 * e1 - m1 * m1);
+    double x, y, z;
+    rng_.Sphere(x, y, z, p);
+
+    TLorentzVector d1(x, y, z, e1), d2(-x, -y, -z, M - e1);
+    d1.Boost(parent.BoostVector());
+    d2.Boost(parent.BoostVector());
+    return {d1, d2};
+}
+
+double EventGenerator::smear(double pt, double resolution) {
+    return pt * rng_.Gaus(1, resolution);
+}
+
 double EventGenerator::sampleZPt() {
-    // Simplified Z pT spectrum (peaked at low pT, falling exponentially)
-    return rng_.Exp(50.0) + rng_.Gaus(30, 20);
+    // Simplified Z pT spectrum, always positive
+    double pt;
+    do {
+        pt = rng_.Exp(50.0) + rng_.Gaus(30, 20);
+    } while (pt <= 0);
+    return pt;
 }
 
 double EventGenerator::sampleTopPt() {
@@ -91,22 +141,12 @@ void EventGenerator::generateZEvent(EventData& data, ULong64_t eventNum) {
     data.eventNumber = eventNum;
     data.nParticles = 0;
     
-    // Generate Z boson kinematics
-    double zPt = sampleZPt();
-    double zEta = rng_.Gaus(0, 1.5);
-    double zPhi = rng_.Uniform(-M_PI, M_PI);
-    // Note: Using simplified Z decay model (not using exact Z mass)
-    
-    // Decay Z → μ⁺μ⁻ (simplified - assume back-to-back in Z rest frame)
-    double mu1Pt = zPt/2.0 + rng_.Gaus(0, 10);
-    double mu2Pt = zPt/2.0 + rng_.Gaus(0, 10);
-    double mu1Eta = zEta + rng_.Gaus(0, 0.5);
-    double mu2Eta = zEta + rng_.Gaus(0, 0.5);
-    double mu1Phi = zPhi + rng_.Gaus(0, 0.5);
-    double mu2Phi = zPhi + M_PI + rng_.Gaus(0, 0.5);
-    
-    addMuon(data, mu1Pt, mu1Eta, mu1Phi, 1);
-    addMuon(data, mu2Pt, mu2Eta, mu2Phi, -1);
+    TLorentzVector z = sampleParent(sampleMass(Z_MASS, Z_WIDTH, 60, 120), sampleZPt(),
+                                    rng_.Gaus(0, 1.5), rng_.Uniform(-M_PI, M_PI));
+    auto [mu1, mu2] = decay(z, MUON_MASS, MUON_MASS);
+
+    addMuon(data, smear(mu1.Pt(), MUON_RESOLUTION), mu1.Eta(), mu1.Phi(), 1);
+    addMuon(data, smear(mu2.Pt(), MUON_RESOLUTION), mu2.Eta(), mu2.Phi(), -1);
     
     // Add some soft jets (underlying event)
     int nJets = rng_.Poisson(2);
