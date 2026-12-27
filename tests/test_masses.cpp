@@ -29,5 +29,6 @@ int main(int argc, char** argv) {
     HistogramManager histMgr;
     runSingleThreaded(argv[1], histMgr);
     bool ok = peaksAt(histMgr, "z_mass", 91.2, 0.5, 6);
+    ok &= peaksAt(histMgr, "top_hadronic_mass", 173.0, 4, 25);
     return ok ? 0 : 1;
 }

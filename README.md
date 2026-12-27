@@ -285,9 +285,14 @@ The generator draws the Z mass from a Breit-Wigner (91.2 GeV, width 2.5 GeV), de
 
 ### Top Quark Mass Reconstruction
 
-- **Peak position**: ~173 GeV (top quark mass)
-- **Width**: ~25 GeV (combinatorial background + resolution)
-- **Background**: Smooth continuum from wrong jet combinations
+The generator decays both tops (173.0 GeV) through W bosons (80.4 GeV) and smears each jet's pₜ by 10%. On the same events, a Gaussian fit from 150 to 200 GeV gives:
+
+- **Mean**: 174.2 ± 0.2 GeV
+- **Width**: 11.8 GeV
+- **Highest bin**: 170 to 175 GeV
+- **Background**: a tail of wrong jet combinations, mostly above the peak
+
+The reconstruction chooses the jets whose masses are closest to 80.4 and 173 GeV, which pulls the result towards those values. The W mass peaks near 80 GeV even for jets with random directions, so that peak proves nothing. For the same random jets the top fit gave 187 GeV with a width of 41 GeV, so the top peak does come from the simulated decay.
 
 ### Performance Metrics
 
@@ -394,7 +399,7 @@ root [1] h->Fit("gaus", "", "", 85, 97)
 # Top mass distribution
 root [2] TH1F* t = (TH1F*)gDirectory->Get("top_hadronic_mass")
 root [3] t->Draw()
-# Visual check: peak ~173 GeV, combinatorial background
+# Visual check: peak in the 170 to 175 GeV bin, tail above it
 ```
 
 ### Code Quality Checks
