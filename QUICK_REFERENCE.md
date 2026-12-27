@@ -108,7 +108,6 @@ LHCEventAnalysis/
 ├── data/             # Generated ROOT files
 ├── results/          # Analysis output
 └── build/            # Compiled binaries (auto-generated)
-    └── bin/          # Executables
 ```
 
 ## File Descriptions
@@ -134,7 +133,6 @@ LHCEventAnalysis/
 |-------|----------|
 | "ROOT not found" | Run `source ~/cern-workspace/root/bin/thisroot.sh` |
 | "CMakeCache.txt exists" | Delete `build/` and recreate |
-| "Permission denied" | Run `chmod +x bin/*` |
 
 ## Measured Performance
 
