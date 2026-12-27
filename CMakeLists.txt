@@ -77,7 +77,11 @@ add_test(NAME generate_events COMMAND GenerateEvents 50000 test_events.root)
 set_tests_properties(generate_events PROPERTIES FIXTURES_SETUP events)
 add_test(NAME threads COMMAND test_threads test_events.root)
 add_test(NAME masses COMMAND test_masses test_events.root)
-set_tests_properties(threads masses PROPERTIES FIXTURES_REQUIRED events)
+add_test(NAME summaries_printed_once COMMAND RunAnalysis test_events.root test_output.root)
+set_tests_properties(summaries_printed_once PROPERTIES
+    PASS_REGULAR_EXPRESSION "Z Analysis Summary.*Top Analysis Summary"
+    FAIL_REGULAR_EXPRESSION "Z Analysis Summary.*Z Analysis Summary;Top Analysis Summary.*Top Analysis Summary")
+set_tests_properties(threads masses summaries_printed_once PROPERTIES FIXTURES_REQUIRED events)
 
 # Installation
 install(TARGETS AnalysisLib GenerateEvents RunAnalysis BenchmarkPerformance
