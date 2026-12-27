@@ -1,4 +1,4 @@
-# High-Performance LHC Event Analysis Pipeline
+# LHC Event Analysis Pipeline
 
 ![Build Status](https://github.com/Divij-Bhoj/LHCEventAnalysis/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/github/license/Divij-Bhoj/LHCEventAnalysis)
@@ -21,13 +21,13 @@ This project implements an **event analysis pipeline** inspired by workflows at 
 
 ### Why This Project?
 
-CERN Technical Students work on **real-world software challenges** in high-energy physics computing. This project showcases:
+CERN Technical Students work on software for high-energy physics. This project uses:
 
-✅ **C++ expertise** (modern features, RAII, templates)  
-✅ **ROOT framework proficiency** (TTrees, histograms, I/O)  
-✅ **Physics knowledge** (kinematics, particle reconstruction)  
-✅ **Performance optimization** (profiling, parallelization)  
-✅ **Professional workflows** (CMake, version control, documentation)
+✅ **C++17** (modern features, RAII, templates)  
+✅ **ROOT** (TTrees, histograms, I/O)  
+✅ **Physics** (kinematics, particle reconstruction)  
+✅ **Parallel processing** (OpenMP)  
+✅ **Project tooling** (CMake, version control, documentation)
 
 ---
 > **See also:** [LHC-data-pipeline](https://github.com/Divij-Bhoj/LHC-data-pipeline) — my data pipeline (Python/C++/Kafka) that complements this project.
@@ -90,7 +90,6 @@ Top quarks are the heaviest known particles. The semi-leptonic decay channel off
 - **Separation of Concerns**: Physics logic separated from I/O and utilities
 - **Resource Management**: RAII for ROOT objects, smart pointers
 - **Modularity**: Each analysis is an independent module
-- **Performance by Design**: Batch I/O, cache-friendly data structures
 
 ---
 
@@ -506,7 +505,7 @@ MIT License [license]
 
 Educational use encouraged. If used in academic work, please cite:
 ```
-DIVIJ NANJIBHAI BHOJ (2026). High-Performance LHC Event Analysis Pipeline.
+DIVIJ NANJIBHAI BHOJ (2026). LHC Event Analysis Pipeline.
 GitHub: https://github.com/Divij-Bhoj/LHCEventAnalysis
 ```
 
