@@ -26,3 +26,6 @@ jobs:
 
     - name: Run Smoke Test (Event Generation)
       run: ./build/GenerateEvents 100
+
+    - name: Run Tests
+      run: ctest --test-dir build --output-on-failure --no-tests=error

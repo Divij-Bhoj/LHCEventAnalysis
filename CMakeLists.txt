@@ -42,11 +42,15 @@ set(LIB_SOURCES
     src/TopAnalysis.cpp
     src/PerformanceTimer.cpp
     src/HistogramManager.cpp
+    src/AnalysisRunner.cpp
 )
 
 # Create analysis library
 add_library(AnalysisLib SHARED ${LIB_SOURCES})
 target_link_libraries(AnalysisLib ${ROOT_LIBRARIES})
+if(OpenMP_CXX_FOUND)
+    target_link_libraries(AnalysisLib OpenMP::OpenMP_CXX)
+endif()
 
 # Event generator executable
 add_executable(GenerateEvents src/GenerateEvents.cpp)
@@ -62,6 +66,15 @@ target_link_libraries(BenchmarkPerformance AnalysisLib ${ROOT_LIBRARIES})
 if(OpenMP_CXX_FOUND)
     target_link_libraries(BenchmarkPerformance OpenMP::OpenMP_CXX)
 endif()
+
+# Tests
+enable_testing()
+add_executable(test_threads tests/test_threads.cpp)
+target_link_libraries(test_threads AnalysisLib ${ROOT_LIBRARIES})
+add_test(NAME generate_events COMMAND GenerateEvents 50000 test_events.root)
+set_tests_properties(generate_events PROPERTIES FIXTURES_SETUP events)
+add_test(NAME threads COMMAND test_threads test_events.root)
+set_tests_properties(threads PROPERTIES FIXTURES_REQUIRED events)
 
 # Installation
 install(TARGETS AnalysisLib GenerateEvents RunAnalysis BenchmarkPerformance
