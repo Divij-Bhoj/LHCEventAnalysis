@@ -4,6 +4,7 @@
 #include "HistogramManager.h"
 #include "PerformanceTimer.h"
 
+#include <TROOT.h>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -32,6 +33,9 @@ void runSingleThreaded(const std::string& inputFile, HistogramManager& histMgr,
 void runMultiThreaded(const std::string& inputFile, HistogramManager& histMgr,
                       PerformanceTimer& timer, int nThreads) {
 #ifdef USE_OPENMP
+    // Each thread opens its own TFile. ROOT's shared state is only locked after this call.
+    ROOT::EnableThreadSafety();
+
     timer.start("multi_threaded");
     
     EventReader reader(inputFile);
